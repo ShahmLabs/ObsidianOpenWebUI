@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive panels</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --surface: light-dark(#fff, #1c1d1e);
+    --text: light-dark(#202323, #eceeee);
+    --muted: light-dark(#525858, #aab2b0);
+    --line: light-dark(#dce3e1, #424848);
+    --accent: light-dark(#08766b, #8adaca);
+    --tint: light-dark(#e8f4f0, #233b36);
+    font: 14px/1.45 system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--surface); color: var(--text); }
+  main { padding: 14px clamp(12px, 4vw, 25px) 18px; }
+  h1 { font-size: 18px; margin: 0 0 10px; letter-spacing: -.02em; }
+  h2 { font-size: 15px; margin: 0 0 9px; }
+  button, input, select { font: inherit; color: inherit; accent-color: var(--accent); }
+  button, input[type=search], select {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 6px; padding: 5px 9px; min-height: 32px;
+  }
+  button, select, input[type=range], input[type=checkbox] { cursor: pointer; }
+  button:disabled { cursor: default; opacity: .45; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [role=tablist] { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); margin-bottom: 11px; }
+  [role=tab] { white-space: nowrap; border: 0; border-radius: 4px 4px 0 0; border-bottom: 2px solid transparent; }
+  [role=tab][aria-selected=true] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 650; }
+  .controls { display: flex; flex-wrap: wrap; gap: 7px 12px; align-items: center; margin-bottom: 9px; }
+  .controls label { display: flex; gap: 6px; align-items: center; }
+  .muted { color: var(--muted); }
+  .bars { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+  .bars li { display: grid; grid-template-columns: minmax(67px, 1fr) 2fr max-content; align-items: center; gap: 8px; }
+  .track { height: 9px; background: var(--tint); border-radius: 3px; }
+  .bar { height: 100%; background: var(--accent); border-radius: inherit; }
+  .track.signed { position: relative; }
+  .track.signed::after { content: ''; position: absolute; inset: 0 auto 0 50%; border-left: 1px solid var(--muted); }
+  .track.signed .bar { position: absolute; }
+  .data { max-height: 215px; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; text-align: left; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; }
+  th { position: sticky; top: 0; background: var(--surface); white-space: nowrap; }
+  th button { border: 0; min-height: 26px; padding: 0; font-weight: 650; }
+  td, output { font-variant-numeric: tabular-nums; }
+  .slider { display: grid; grid-template-columns: minmax(80px, 1fr) 2fr 5ch; align-items: center; gap: 8px; margin-bottom: 7px; }
+  .slider input { width: 100%; min-width: 0; }
+  .total { display: flex; justify-content: space-between; margin: 10px 0 0; padding: 8px 10px; background: var(--tint); border-radius: 5px; font-weight: 650; }
+  progress { width: min(150px, 45%); }
+  .checks { list-style: none; margin: 0; padding: 0; }
+  .checks label { display: flex; align-items: start; gap: 7px; padding: 4px 0; }
+  .checks input:checked + span { text-decoration: line-through; color: var(--muted); }
+  .card { min-height: 66px; margin-bottom: 8px; padding: 9px 12px; border-left: 3px solid var(--accent); background: var(--tint); }
+  .card p { margin: 3px 0 0; overflow-wrap: anywhere; }
+  @media (max-width: 350px) { .slider { grid-template-columns: 1fr 5ch; } .slider label { grid-column: 1 / -1; } }
+</style>
+<main aria-labelledby="title">
+  <h1 id="title"></h1>
+  <div id="tabs" role="tablist" aria-label="Interactive panels"></div>
+  <div id="panels"></div>
+</main>
+<script type="application/json" id="panel-data">__PANEL_DATA__</script>
+<script>
+  const data = JSON.parse(document.getElementById('panel-data').textContent);
+  const labels = {chart: 'Chart', comparison: 'Compare', calculator: 'Calculator', checklist: 'Checklist', flashcards: 'Flashcards'};
+  const format = new Intl.NumberFormat(undefined, {maximumFractionDigits: 3});
+  const tabs = document.getElementById('tabs');
+  const panels = document.getElementById('panels');
+  document.getElementById('title').textContent = data.title;
+  document.title = data.title;
+
+  function add(parent, tag, text = '', attributes = {}) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+    parent.append(node);
+    return node;
+  }
+
+  function chart(root, panel) {
+    const controls = add(root, 'div', '', {class: 'controls'});
+    const sort = add(add(controls, 'label', 'Sort bars'), 'select');
+    add(sort, 'option', 'Original order', {value: 'original'});
+    add(sort, 'option', 'Highest first', {value: 'high'});
+    add(sort, 'option', 'Lowest first', {value: 'low'});
+    const bars = add(root, 'ul', '', {class: 'bars data', 'aria-label': panel.title});
+    const max = Math.max(1, ...panel.items.map(([, value]) => Math.abs(value)));
+    const signed = panel.items.some(([, value]) => value < 0);
+    function draw() {
+      const entries = [...panel.items];
+      if (sort.value === 'high') entries.sort((a, b) => b[1] - a[1]);
+      if (sort.value === 'low') entries.sort((a, b) => a[1] - b[1]);
+      bars.replaceChildren();
+      for (const [label, value] of entries) {
+        const row = add(bars, 'li');
+        add(row, 'span', label);
+        const track = add(row, 'div', '', {class: signed ? 'track signed' : 'track', 'aria-hidden': 'true'});
+        const bar = add(track, 'div', '', {class: 'bar'});
+        bar.style.width = `${Math.abs(value) / max * (signed ? 50 : 100)}%`;
+        if (signed) bar.style[value < 0 ? 'right' : 'left'] = '50%';
+        add(row, 'span', format.format(value));
+      }
+    }
+    sort.addEventListener('change', draw);
+    draw();
+  }
+
+  function comparison(root, panel) {
+    const controls = add(root, 'div', '', {class: 'controls'});
+    const filter = add(add(controls, 'label', 'Filter rows'), 'input', {type: 'search'});
+    const count = add(controls, 'span', '', {class: 'muted', role: 'status'});
+    const table = add(add(root, 'div', '', {class: 'data'}), 'table', '', {'aria-label': panel.title});
+    const row = add(add(table, 'thead'), 'tr');
+    const body = add(table, 'tbody');
+    let column = -1;
+    let direction = 1;
+    const headings = panel.columns.map((label, index) => {
+      const heading = add(row, 'th', '', {scope: 'col'});
+      const button = add(heading, 'button', label, {type: 'button'});
+      button.addEventListener('click', () => {
+        direction = column === index ? -direction : 1;
+        column = index;
+        draw();
+      });
+      return {heading, button};
+    });
+    function draw() {
+      const query = filter.value.trim().toLocaleLowerCase();
+      const rows = panel.rows.filter(cells => cells.some(cell => String(cell).toLocaleLowerCase().includes(query)));
+      if (column >= 0) rows.sort((a, b) => {
+        const x = a[column], y = b[column];
+        return direction * (typeof x === 'number' && typeof y === 'number'
+          ? x - y : String(x).localeCompare(String(y), undefined, {numeric: true}));
+      });
+      headings.forEach(({heading, button}, index) => {
+        heading.removeAttribute('aria-sort');
+        button.textContent = panel.columns[index];
+        if (column === index) {
+          heading.setAttribute('aria-sort', direction === 1 ? 'ascending' : 'descending');
+          button.textContent += direction === 1 ? ' ↑' : ' ↓';
+        }
+      });
+      body.replaceChildren();
+      for (const cells of rows) {
+        const line = add(body, 'tr');
+        for (const cell of cells) add(line, 'td', typeof cell === 'number' ? format.format(cell) : cell);
+      }
+      count.textContent = `${rows.length} of ${panel.rows.length} rows`;
+    }
+    filter.addEventListener('input', draw);
+    draw();
+  }
+
+  function calculator(root, panel) {
+    const inputs = panel.items.map(([label, value, min, max, step], index) => {
+      const row = add(root, 'div', '', {class: 'slider'});
+      const id = `quantity-${index}`;
+      add(row, 'label', label, {for: id});
+      return [add(row, 'input', '', {id, type: 'range', value, min, max, step}), add(row, 'span')];
+    });
+    const summary = add(root, 'div', '', {class: 'total'});
+    add(summary, 'span', panel.result, {id: 'calculation-label'});
+    const total = add(summary, 'output', '', {'aria-labelledby': 'calculation-label'});
+    const product = panel.operation === 'product';
+    function calculate() {
+      let value = product ? 1 : 0;
+      for (const [input, readout] of inputs) {
+        const quantity = input.valueAsNumber;
+        readout.textContent = format.format(quantity);
+        input.setAttribute('aria-valuetext', readout.textContent);
+        value = product ? value * quantity : value + quantity;
+      }
+      total.value = [format.format(value), panel.unit].filter(Boolean).join(' ');
+    }
+    root.addEventListener('input', calculate);
+    calculate();
+  }
+
+  function checklist(root, panel) {
+    const controls = add(root, 'div', '', {class: 'controls'});
+    const progress = add(controls, 'progress', '', {max: panel.items.length, 'aria-label': 'Checklist progress'});
+    const count = add(controls, 'span', '', {role: 'status'});
+    const list = add(root, 'ul', '', {class: 'checks data'});
+    const boxes = panel.items.map(item => {
+      const label = add(add(list, 'li'), 'label');
+      const input = add(label, 'input', '', {type: 'checkbox'});
+      add(label, 'span', item);
+      return input;
+    });
+    function update() {
+      progress.value = boxes.filter(box => box.checked).length;
+      count.textContent = `${progress.value} of ${boxes.length} complete`;
+    }
+    list.addEventListener('change', update);
+    update();
+  }
+
+  function flashcards(root, panel) {
+    let index = 0;
+    let flipped = false;
+    const card = add(root, 'div', '', {class: 'card', 'aria-live': 'polite'});
+    const side = add(card, 'span', '', {class: 'muted'});
+    const text = add(card, 'p');
+    const controls = add(root, 'div', '', {class: 'controls'});
+    const previous = add(controls, 'button', 'Previous', {type: 'button'});
+    const flip = add(controls, 'button', 'Show answer', {type: 'button'});
+    const next = add(controls, 'button', 'Next', {type: 'button'});
+    const count = add(controls, 'span', '', {class: 'muted', role: 'status'});
+    function draw() {
+      side.textContent = flipped ? 'Answer' : 'Question';
+      text.textContent = panel.items[index][Number(flipped)];
+      flip.textContent = flipped ? 'Show question' : 'Show answer';
+      previous.disabled = index === 0;
+      next.disabled = index === panel.items.length - 1;
+      count.textContent = `Card ${index + 1} of ${panel.items.length}`;
+    }
+    previous.addEventListener('click', () => { index--; flipped = false; draw(); });
+    next.addEventListener('click', () => { index++; flipped = false; draw(); });
+    flip.addEventListener('click', () => { flipped = !flipped; draw(); });
+    draw();
+  }
+
+  const renderers = {chart, comparison, calculator, checklist, flashcards};
+  const group = data.panels.map((panel, index) => {
+    const id = `panel-${index}`;
+    const tab = add(tabs, 'button', labels[panel.type], {
+      type: 'button', role: 'tab', id: `tab-${index}`, 'aria-controls': id,
+    });
+    const section = add(panels, 'section', '', {id, role: 'tabpanel', 'aria-labelledby': tab.id});
+    add(section, 'h2', panel.title);
+    renderers[panel.type](section, panel);
+    tab.addEventListener('click', () => select(index));
+    tab.addEventListener('keydown', event => {
+      let target;
+      if (event.key === 'ArrowRight') target = (index + 1) % group.length;
+      else if (event.key === 'ArrowLeft') target = (index + group.length - 1) % group.length;
+      else if (event.key === 'Home') target = 0;
+      else if (event.key === 'End') target = group.length - 1;
+      else return;
+      event.preventDefault();
+      select(target);
+      group[target].tab.focus();
+    });
+    return {tab, section};
+  });
+
+  function select(active) {
+    group.forEach(({tab, section}, index) => {
+      tab.setAttribute('aria-selected', index === active);
+      tab.tabIndex = index === active ? 0 : -1;
+      section.hidden = index !== active;
+    });
+  }
+  if (group.length === 1) {
+    tabs.hidden = true;
+    group[0].section.removeAttribute('role');
+    group[0].section.removeAttribute('aria-labelledby');
+  }
+  select(0);
+
+  // The parent cannot measure a sandboxed frame directly. Report the content
+  // height on each tab change and when narrow layouts reflow.
+  const board = document.querySelector('main');
+  new ResizeObserver(() => {
+    parent.postMessage({type: 'iframe:height', height: Math.ceil(board.getBoundingClientRect().height)}, '*');
+  }).observe(board);
+</script>
+</html>
