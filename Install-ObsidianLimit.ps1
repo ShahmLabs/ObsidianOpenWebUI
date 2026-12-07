@@ -4,6 +4,7 @@ $source = 'D:\AI\Obsidian'
 $target = 'O:\Vault'
 $base = Join-Path $env:ProgramData 'ObsidianVaultStorage'
 $image = Join-Path $base 'ObsidianVault.vhdx'
+$mount = Join-Path $base 'mount.diskpart'
 $size = 23841 * 1MB
 
 if ([Environment]::GetEnvironmentVariable('OBSIDIAN_VAULT', 'User') -ne $source) {
@@ -26,8 +27,14 @@ if ((Get-Volume -FilePath $env:ProgramData).SizeRemaining -lt $size) {
 }
 
 New-Item -ItemType Directory -Path $base | Out-Null
-$vhd = New-VHD -Path $image -Dynamic -SizeBytes $size
-$disk = $vhd | Mount-VHD -Passthru | Get-Disk
+& icacls.exe $base /grant '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' /inheritance:r | Out-Null
+if ($LASTEXITCODE) { throw 'Could not secure the VHD storage directory.' }
+New-VHD -Path $image -Dynamic -SizeBytes $size | Out-Null
+# DiskPart's default attachment allows Windows to enforce the NTFS vault ACL.
+@("select vdisk file=`"$image`"", 'attach vdisk') | Set-Content -LiteralPath $mount -Encoding ascii
+& diskpart.exe /s $mount
+if ($LASTEXITCODE) { throw 'Could not attach the capped VHD.' }
+$disk = Get-DiskImage -ImagePath $image | Get-Disk
 $disk | Initialize-Disk -PartitionStyle GPT
 $partition = New-Partition -DiskNumber $disk.Number -DriveLetter O -UseMaximumSize
 $volume = $partition | Format-Volume -FileSystem NTFS -AllocationUnitSize 4096 -NewFileSystemLabel 'ObsidianVault' -Confirm:$false
@@ -36,16 +43,14 @@ if ($volume.DriveLetter -ne 'O' -or $volume.Size -gt 25000000000) {
 }
 New-Item -ItemType Directory -Path $target | Out-Null
 $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-& icacls.exe $target /grant "*${sid}:(OI)(CI)M" | Out-Null
+& icacls.exe $target /grant "*${sid}:(OI)(CI)M" '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' /inheritance:r | Out-Null
 if ($LASTEXITCODE) { throw 'Could not grant the vault owner access.' }
 & compact.exe /C /Q $target
 if ($LASTEXITCODE) { throw 'Could not enable NTFS compression.' }
 & robocopy.exe $source $target /E /XJ /COPY:DAT /DCOPY:DAT /R:1 /W:1
 if ($LASTEXITCODE -ge 8) { throw 'Vault copy failed. The source is still available.' }
 
-$command = "Mount-DiskImage -ImagePath '$image' -ErrorAction Stop"
-$action = New-ScheduledTaskAction -Execute 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' `
-    -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"$command`""
+$action = New-ScheduledTaskAction -Execute 'C:\Windows\System32\diskpart.exe' -Argument "/s `"$mount`""
 Register-ScheduledTask -TaskName 'Mount Obsidian Vault' -Action $action -Trigger (New-ScheduledTaskTrigger -AtStartup) `
     -User SYSTEM -RunLevel Highest | Out-Null
 [Environment]::SetEnvironmentVariable('OBSIDIAN_VAULT', $target, 'User')

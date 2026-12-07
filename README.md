@@ -1,6 +1,6 @@
 # Local Obsidian and Open WebUI
 
-Obsidian uses the Vault Assistant community plugin and the existing Ollama service at `http://127.0.0.1:11434`. The configured model is `qwen3.5:4b-q4_K_M`. The plugin keeps its index on disk and sends selected note excerpts to the configured local provider.
+Obsidian uses the Vault Assistant community plugin and the existing Ollama service at `http://127.0.0.1:11434`. The configured model is `DavidAU/Qwen3.8-27B-Turbo-Fable-Cold-Fusion:iq4_xs`. The plugin keeps its index on disk and sends selected note excerpts to the configured local provider.
 
 Use the Windows user environment variable `OBSIDIAN_VAULT` to locate the live vault from a native harness. In an existing PowerShell process, read it with `[Environment]::GetEnvironmentVariable('OBSIDIAN_VAULT', 'User')`. Read and write ordinary Markdown under that directory. Use `http://127.0.0.1:11434/v1` for OpenAI-compatible clients or the server root for Ollama-native clients. Use the deployed Ollama address reachable from the client when the harness runs outside Windows.
 
