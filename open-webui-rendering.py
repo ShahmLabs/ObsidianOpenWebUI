@@ -28,7 +28,7 @@ JavaScript, labeled controls, and local data so it runs inside Open WebUI
 Artifacts without network access or external scripts. Keep ordinary replies
 in Markdown."""
 
-GUIDANCE = r"""Open WebUI response formatting
+PANELS_V1_GUIDANCE = r"""Open WebUI response formatting
 Write inline LaTeX as $...$ and display equations with $$ on their own lines.
 Place math outside code spans and fenced blocks. Escape literal currency dollar signs as \$.
 When an interactive chart, comparison table, calculator, checklist, or flashcards
@@ -40,6 +40,20 @@ For a custom interactive visualization the tool cannot express, or if the tool
 is unavailable, include one complete ```html fenced document with embedded CSS,
 JavaScript, labeled controls, and local data. It will open in Open WebUI Artifacts.
 Keep ordinary replies in Markdown."""
+
+GUIDANCE = r"""Open WebUI response formatting
+Write inline LaTeX as $...$ and display equations with $$ on their own lines.
+Place math outside code spans and fenced blocks. Escape literal currency dollar signs as \$.
+When direct interaction helps, call show_interactive_panels with the relevant
+views: bar, line, donut or scatter charts, comparisons, slider calculators,
+checklists, flashcards, quizzes, forms, or a live sine graph. Use stacked cards
+for a walkthrough with a few views and tabs for a larger set. Only add a board
+when useful. Identify sample data and simulations. Keep the accompanying answer concise.
+Use native Mermaid for process and architecture diagrams. For drawings,
+custom simulations, dashboards and other mini-apps outside the tool schema,
+provide one complete ```html Artifact with embedded CSS and JavaScript. Use
+neutral light/dark surfaces, clear labeled controls, restrained data colors and
+local data. Keep ordinary replies in Markdown."""
 
 
 async def publish_panels(user_id):
@@ -61,7 +75,7 @@ async def publish_panels(user_id):
         name="Interactive Panels",
         content=content,
         meta=ToolMeta(
-            description="Show a sortable chart, comparison, calculator, checklist, or flashcards inside a reply.",
+            description="Show charts, comparison tables, sliders, forms, quizzes, and study tools inside a reply.",
             manifest=manifest,
         ),
     )
@@ -110,9 +124,12 @@ with sqlite3.connect(database, timeout=10, uri=args.check) as db:
             if args.check:
                 raise SystemExit(f"Missing formatting guidance or tool attachment for {model_id}")
             if GUIDANCE not in system:
-                system = system.replace(PREVIOUS_GUIDANCE, GUIDANCE, 1) if PREVIOUS_GUIDANCE in system else (
-                    f"{system}\n\n{GUIDANCE}" if system else GUIDANCE
-                )
+                for older in (PANELS_V1_GUIDANCE, PREVIOUS_GUIDANCE):
+                    if older in system:
+                        system = system.replace(older, GUIDANCE, 1)
+                        break
+                else:
+                    system = f"{system}\n\n{GUIDANCE}" if system else GUIDANCE
             params["system"] = system
             if TOOL_ID not in tool_ids:
                 meta["toolIds"] = [*tool_ids, TOOL_ID]

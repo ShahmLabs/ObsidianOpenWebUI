@@ -6,67 +6,93 @@
 <style>
   :root {
     color-scheme: light dark;
-    --surface: light-dark(#fff, #1c1d1e);
-    --text: light-dark(#202323, #eceeee);
-    --muted: light-dark(#525858, #aab2b0);
-    --line: light-dark(#dce3e1, #424848);
-    --accent: light-dark(#08766b, #8adaca);
-    --tint: light-dark(#e8f4f0, #233b36);
+    --surface: light-dark(#fcfcfc, #222225);
+    --inset: light-dark(#f1f2f4, #19191c);
+    --text: light-dark(#23252a, #eeeef2);
+    --muted: light-dark(#555862, #b1b1ba);
+    --line: light-dark(#d9dbe1, #45454c);
+    --control: light-dark(#edeef1, #323237);
+    --accent: light-dark(#315b9d, #83adf6);
+    --good: light-dark(#16754a, #71cb90);
+    --bad: light-dark(#a13739, #ff9999);
     font: 14px/1.45 system-ui, sans-serif;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; background: var(--surface); color: var(--text); }
-  main { padding: 14px clamp(12px, 4vw, 25px) 18px; }
-  h1 { font-size: 18px; margin: 0 0 10px; letter-spacing: -.02em; }
-  h2 { font-size: 15px; margin: 0 0 9px; }
-  button, input, select { font: inherit; color: inherit; accent-color: var(--accent); }
-  button, input[type=search], select {
+  body { margin: 0; color: var(--text); }
+  main { padding: 1px; }
+  h1 { font-size: 17px; margin: 0 0 10px; letter-spacing: -.02em; }
+  h2 { font-size: 15px; margin: 0 0 10px; }
+  .board-header, .panel { padding: 16px clamp(14px, 3vw, 23px); }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .board-header { background: var(--surface); border: 1px solid var(--line); border-radius: 12px 12px 0 0; padding-bottom: 8px; }
+  .tabbed .panel { border-top: 0; border-radius: 0 0 12px 12px; }
+  .stack #panels { display: grid; gap: 12px; }
+  .stack .board-header { background: transparent; border: 0; padding: 6px 2px 3px; }
+  .panel-description { color: var(--muted); margin: -4px 0 13px; }
+  button, input, select, textarea { font: inherit; color: inherit; accent-color: var(--text); }
+  button, input:not([type=range]):not([type=checkbox]):not([type=radio]), select, textarea {
     background: var(--surface); border: 1px solid var(--line);
-    border-radius: 6px; padding: 5px 9px; min-height: 32px;
+    border-radius: 9px; padding: 6px 10px; min-height: 33px;
   }
+  button, select { font-weight: 550; }
+  button.primary { color: var(--surface); background: var(--text); border-color: var(--text); }
   button, select, input[type=range], input[type=checkbox] { cursor: pointer; }
   button:disabled { cursor: default; opacity: .45; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  [role=tablist] { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); margin-bottom: 11px; }
-  [role=tab] { white-space: nowrap; border: 0; border-radius: 4px 4px 0 0; border-bottom: 2px solid transparent; }
-  [role=tab][aria-selected=true] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 650; }
+  [role=tablist] { display: flex; gap: 5px; overflow-x: auto; padding: 2px 2px 4px; }
+  [role=tab] { white-space: nowrap; border-color: transparent; color: var(--muted); }
+  [role=tab][aria-selected=true] { color: var(--text); background: var(--control); border-color: var(--line); }
   .controls { display: flex; flex-wrap: wrap; gap: 7px 12px; align-items: center; margin-bottom: 9px; }
   .controls label { display: flex; gap: 6px; align-items: center; }
   .muted { color: var(--muted); }
-  .bars { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
-  .bars li { display: grid; grid-template-columns: minmax(67px, 1fr) 2fr max-content; align-items: center; gap: 8px; }
-  .track { height: 9px; background: var(--tint); border-radius: 3px; }
-  .bar { height: 100%; background: var(--accent); border-radius: inherit; }
-  .track.signed { position: relative; }
-  .track.signed::after { content: ''; position: absolute; inset: 0 auto 0 50%; border-left: 1px solid var(--muted); }
-  .track.signed .bar { position: absolute; }
+  canvas { display: block; width: 100%; height: clamp(205px, 40vw, 345px); color: var(--muted); border-color: var(--line); }
+  .chart-readout { min-height: 24px; color: var(--muted); margin: 4px 0; font-variant-numeric: tabular-nums; }
+  .legend { display: flex; flex-wrap: wrap; gap: 5px 13px; color: var(--muted); padding: 0; list-style: none; }
+  .legend li::before { display: inline-block; content: ''; width: .65em; height: .65em; margin-right: 6px; background: var(--series); border-radius: 50%; }
   .data { max-height: 215px; overflow: auto; }
   table { width: 100%; border-collapse: collapse; text-align: left; }
   th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; }
   th { position: sticky; top: 0; background: var(--surface); white-space: nowrap; }
   th button { border: 0; min-height: 26px; padding: 0; font-weight: 650; }
   td, output { font-variant-numeric: tabular-nums; }
-  .slider { display: grid; grid-template-columns: minmax(80px, 1fr) 2fr 5ch; align-items: center; gap: 8px; margin-bottom: 7px; }
-  .slider input { width: 100%; min-width: 0; }
-  .total { display: flex; justify-content: space-between; margin: 10px 0 0; padding: 8px 10px; background: var(--tint); border-radius: 5px; font-weight: 650; }
-  progress { width: min(150px, 45%); }
+  .slider { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; margin-bottom: 9px; }
+  .slider input { grid-column: 1 / -1; grid-row: 2; width: 100%; min-width: 0; margin: 0; }
+  .slider span { grid-column: 2; grid-row: 1; font-variant-numeric: tabular-nums; }
+  .total, .footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .total output { font-size: 20px; font-weight: 680; }
+  progress { display: block; width: 100%; height: 9px; margin-bottom: 10px; accent-color: var(--good); }
   .checks { list-style: none; margin: 0; padding: 0; }
   .checks label { display: flex; align-items: start; gap: 7px; padding: 4px 0; }
   .checks input:checked + span { text-decoration: line-through; color: var(--muted); }
-  .card { min-height: 66px; margin-bottom: 8px; padding: 9px 12px; border-left: 3px solid var(--accent); background: var(--tint); }
-  .card p { margin: 3px 0 0; overflow-wrap: anywhere; }
-  @media (max-width: 350px) { .slider { grid-template-columns: 1fr 5ch; } .slider label { grid-column: 1 / -1; } }
+  .card { min-height: 84px; display: grid; align-content: center; gap: 3px; margin-bottom: 8px; padding: 10px 14px; border-radius: 8px; background: var(--inset); }
+  .card p { margin: 0; overflow-wrap: anywhere; font-size: 16px; }
+  .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+  .field { display: grid; gap: 5px; min-width: 0; }
+  .wide { grid-column: 1 / -1; }
+  .fields input:not([type=radio]):not([type=checkbox]), .fields select, .fields textarea { width: 100%; }
+  .form-preview { margin: 11px 0 0; padding: 9px 12px; border-radius: 8px; background: var(--inset); white-space: pre-wrap; overflow-wrap: anywhere; }
+  fieldset { min-width: 0; margin: 0 0 10px; padding: 8px 0 0; border: 0; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+  legend { font-weight: 650; }
+  .options { display: flex; flex-wrap: wrap; gap: 5px 13px; }
+  .options label { display: inline-flex; align-items: center; gap: 5px; }
+  .segments label { padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; }
+  .segments label:has(:checked) { background: var(--control); }
+  .quiz .options { flex-direction: column; }
+  .quiz [data-correct=true] { color: var(--good); }
+  .quiz [data-correct=false] { color: var(--bad); }
+  @media (max-width: 470px) { .fields { grid-template-columns: 1fr; } }
 </style>
 <main aria-labelledby="title">
-  <h1 id="title"></h1>
-  <div id="tabs" role="tablist" aria-label="Interactive panels"></div>
+  <header class="board-header"><h1 id="title"></h1><div id="tabs" role="tablist" aria-label="Interactive panels"></div></header>
   <div id="panels"></div>
 </main>
 <script type="application/json" id="panel-data">__PANEL_DATA__</script>
 <script>
   const data = JSON.parse(document.getElementById('panel-data').textContent);
-  const labels = {chart: 'Chart', comparison: 'Compare', calculator: 'Calculator', checklist: 'Checklist', flashcards: 'Flashcards'};
+  const labels = {chart: 'Chart', comparison: 'Compare', calculator: 'Calculator', checklist: 'Checklist', flashcards: 'Flashcards', form: 'Form', quiz: 'Quiz', wave: 'Wave'};
+  const chartLabels = {bar: 'Bars', line: 'Lines', donut: 'Donut', scatter: 'Scatter'};
+  const colors = ['#5f8fdc', '#65ac7c', '#d0a24d', '#b87557', '#a28bd2', '#639ba8'];
   const format = new Intl.NumberFormat(undefined, {maximumFractionDigits: 3});
   const tabs = document.getElementById('tabs');
   const panels = document.getElementById('panels');
@@ -82,31 +108,174 @@
   }
 
   function chart(root, panel) {
+    const {variant, unit, items, series} = panel;
     const controls = add(root, 'div', '', {class: 'controls'});
-    const sort = add(add(controls, 'label', 'Sort bars'), 'select');
-    add(sort, 'option', 'Original order', {value: 'original'});
-    add(sort, 'option', 'Highest first', {value: 'high'});
-    add(sort, 'option', 'Lowest first', {value: 'low'});
-    const bars = add(root, 'ul', '', {class: 'bars data', 'aria-label': panel.title});
-    const max = Math.max(1, ...panel.items.map(([, value]) => Math.abs(value)));
-    const signed = panel.items.some(([, value]) => value < 0);
+    const sort = variant === 'bar' ? add(add(controls, 'label', 'Order'), 'select') : null;
+    if (sort) {
+      add(sort, 'option', 'Original order', {value: 'original'});
+      add(sort, 'option', 'Highest first', {value: 'high'});
+      add(sort, 'option', 'Lowest first', {value: 'low'});
+    }
+    const inspect = add(add(controls, 'label', 'Inspect value'), 'select');
+    const canvas = add(root, 'canvas', '', {'aria-hidden': 'true'});
+    const readout = add(root, 'p', '', {class: 'chart-readout', role: 'status'});
+    const legend = add(root, 'ul', '', {class: 'legend', 'aria-label': 'Plot legend'});
+    if (series) series.forEach(([name], index) => add(legend, 'li', name).style.setProperty('--series', colors[index]));
+    else if (variant === 'donut') items.forEach(([name], index) => add(legend, 'li', name).style.setProperty('--series', colors[index % colors.length]));
+    else legend.hidden = true;
+    let entries = variant === 'line' ? panel.labels.map(label => [label]) : [...items];
+    let targets = [];
+    const amount = value => [format.format(value), unit].filter(Boolean).join(' ');
+    const compact = new Intl.NumberFormat(undefined, {notation: 'compact', maximumFractionDigits: 1});
+
+    function populate() {
+      if (sort) {
+        entries = [...items];
+        if (sort.value === 'high') entries.sort((a, b) => b[1] - a[1]);
+        if (sort.value === 'low') entries.sort((a, b) => a[1] - b[1]);
+      }
+      inspect.replaceChildren();
+      entries.forEach(([label], index) => add(inspect, 'option', label, {value: index}));
+      draw();
+    }
+
     function draw() {
-      const entries = [...panel.items];
-      if (sort.value === 'high') entries.sort((a, b) => b[1] - a[1]);
-      if (sort.value === 'low') entries.sort((a, b) => a[1] - b[1]);
-      bars.replaceChildren();
-      for (const [label, value] of entries) {
-        const row = add(bars, 'li');
-        add(row, 'span', label);
-        const track = add(row, 'div', '', {class: signed ? 'track signed' : 'track', 'aria-hidden': 'true'});
-        const bar = add(track, 'div', '', {class: 'bar'});
-        bar.style.width = `${Math.abs(value) / max * (signed ? 50 : 100)}%`;
-        if (signed) bar.style[value < 0 ? 'right' : 'left'] = '50%';
-        add(row, 'span', format.format(value));
+      const layout = plot(canvas);
+      if (!layout) return;
+      const {ctx, width, height, theme} = layout;
+      const selected = Number(inspect.value);
+      const [label, xValue, yValue] = entries[selected];
+      readout.textContent = variant === 'line' ? `${label} · ${series.map(([name, values]) => `${name} ${amount(values[selected])}`).join(' · ')}`
+        : variant === 'scatter' ? `${label} · ${format.format(xValue)} × ${amount(yValue)}`
+        : `${label} · ${amount(xValue)}`;
+      if (variant === 'donut') {
+        const total = entries.reduce((sum, [, value]) => sum + value, 0);
+        const radius = Math.min(width, height) * .32;
+        let start = -Math.PI / 2;
+        targets = entries.map(([, value], index) => {
+          const end = start + Math.PI * 2 * value / total;
+          ctx.beginPath();
+          ctx.arc(width / 2, height / 2, radius, start, end);
+          ctx.lineWidth = radius * .46;
+          ctx.strokeStyle = colors[index % colors.length];
+          ctx.globalAlpha = selected === index ? 1 : .68;
+          ctx.stroke();
+          const sector = [start, end];
+          start = end;
+          return sector;
+        });
+        ctx.globalAlpha = 1;
+        ctx.textAlign = 'center';
+        ctx.fillText(`${format.format(xValue / total * 100)}%`, width / 2, height / 2 + 4);
+        return;
+      }
+      const left = 46, right = width - 13, top = 14, bottom = height - 31;
+      const values = variant === 'line' ? series.flatMap(([, data]) => data)
+        : entries.map(entry => entry[variant === 'scatter' ? 2 : 1]);
+      const lower = Math.min(...values, ...(variant === 'bar' ? [0] : []));
+      const upper = Math.max(...values, ...(variant === 'bar' ? [0] : []));
+      const spread = upper - lower || 1;
+      const positionY = value => bottom - (value - lower) * (bottom - top) / spread;
+      const xMin = variant === 'scatter' ? Math.min(...entries.map(entry => entry[1])) : 0;
+      const xMax = variant === 'scatter' ? Math.max(...entries.map(entry => entry[1])) : entries.length - 1;
+      const bucket = (right - left) / entries.length;
+      const positionX = index => variant === 'bar' ? left + bucket * (index + .5) :
+        left + (right - left) * (xMax === xMin ? .5 : ((variant === 'scatter' ? entries[index][1] : index) - xMin) / (xMax - xMin));
+      ctx.textAlign = 'right';
+      for (let tick = 0; tick <= 4; tick++) {
+        const value = lower + spread * tick / 4;
+        const y = positionY(value);
+        ctx.fillStyle = theme.muted;
+        ctx.fillText(compact.format(value), left - 7, y + 4);
+        segment(ctx, [[left, y], [right, y]], theme.grid, 1, [2, 4]);
+      }
+      targets = entries.map((entry, index) => [positionX(index), positionY(values[index])]);
+      ctx.textAlign = 'center';
+      if (variant === 'scatter') {
+        for (let tick = 0; tick <= (xMax === xMin ? 0 : 4); tick++) {
+          const x = xMax === xMin ? (left + right) / 2 : left + (right - left) * tick / 4;
+          ctx.fillText(compact.format(xMin + (xMax - xMin) * tick / 4), x, bottom + 18);
+        }
+      } else {
+        const skip = Math.max(1, Math.ceil(entries.length * 68 / (right - left)));
+        entries.forEach(([name], index) => {
+          if (index % skip === 0) ctx.fillText(name.length > 12 ? name.slice(0, 11) + '…' : name,
+            Math.max(24, Math.min(width - 25, positionX(index))), bottom + 18, Math.max(32, bucket - 4));
+        });
+      }
+      if (variant === 'line') {
+        segment(ctx, [[positionX(selected), top], [positionX(selected), bottom]], theme.grid);
+        series.forEach(([, data], index) => {
+          const points = data.map((value, i) => [positionX(i), positionY(value)]);
+          segment(ctx, points, colors[index], 2);
+          points.forEach(([x, y], i) => dot(ctx, x, y, i === selected ? 5 : 3, colors[index]));
+        });
+      } else {
+        targets.forEach(([x, y], index) => {
+          if (variant === 'scatter') dot(ctx, x, y, selected === index ? 6 : 3.5, colors[0]);
+          else {
+            const zero = positionY(0), barWidth = Math.min(65, bucket * .64);
+            ctx.fillStyle = colors[0];
+            ctx.globalAlpha = index === selected ? 1 : .7;
+            ctx.fillRect(x - barWidth / 2, Math.min(zero, y), barWidth, Math.abs(y - zero));
+            ctx.globalAlpha = 1;
+          }
+        });
       }
     }
-    sort.addEventListener('change', draw);
-    draw();
+    canvas.addEventListener('pointermove', event => {
+      const {offsetX: x, offsetY: y} = event;
+      if (!targets.length) return;
+      let next;
+      if (variant === 'donut') {
+        const dx = x - canvas.clientWidth / 2, dy = y - canvas.clientHeight / 2;
+        const radius = Math.min(canvas.clientWidth, canvas.clientHeight) * .32;
+        if (Math.abs(Math.hypot(dx, dy) - radius) > radius * .24) return;
+        let angle = Math.atan2(dy, dx);
+        if (angle < -Math.PI / 2) angle += 2 * Math.PI;
+        next = targets.findIndex(([start, end]) => angle >= start && angle < end);
+      } else {
+        const distance = ([px, py]) => variant === 'scatter' ? Math.hypot(px - x, py - y) : Math.abs(px - x);
+        next = targets.reduce((best, point, i) => distance(point) < distance(targets[best]) ? i : best, 0);
+      }
+      if (next >= 0 && Number(inspect.value) !== next) { inspect.value = next; draw(); }
+    });
+    sort?.addEventListener('change', populate);
+    inspect.addEventListener('change', draw);
+    new ResizeObserver(draw).observe(canvas);
+    populate();
+  }
+
+  function plot(canvas) {
+    const {clientWidth: width, clientHeight: height} = canvas;
+    if (!width || !height) return null;
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(ratio, ratio);
+    const style = getComputedStyle(canvas);
+    const theme = {muted: style.color, grid: style.borderTopColor};
+    ctx.fillStyle = theme.muted;
+    ctx.font = '12px system-ui';
+    return {ctx, width, height, theme};
+  }
+
+  function segment(ctx, points, color, width = 1, dash = []) {
+    ctx.beginPath();
+    points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.setLineDash(dash);
+    ctx.lineWidth = width;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function dot(ctx, x, y, radius, color) {
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
   }
 
   function comparison(root, panel) {
@@ -155,35 +324,76 @@
     draw();
   }
 
-  function calculator(root, panel) {
-    const inputs = panel.items.map(([label, value, min, max, step], index) => {
+  function sliders(root, items, update) {
+    const inputs = items.map(([label, value, min, max, step], index) => {
       const row = add(root, 'div', '', {class: 'slider'});
-      const id = `quantity-${index}`;
+      const id = `${root.id}-quantity-${index}`;
       add(row, 'label', label, {for: id});
-      return [add(row, 'input', '', {id, type: 'range', value, min, max, step}), add(row, 'span')];
+      const input = add(row, 'input', '', {id, type: 'range', min, max, step});
+      input.value = value;
+      return [input, add(row, 'span')];
+    });
+    function refresh() {
+      const values = inputs.map(([input, readout]) => {
+        readout.textContent = format.format(input.valueAsNumber);
+        input.setAttribute('aria-valuetext', readout.textContent);
+        return input.valueAsNumber;
+      });
+      update(values);
+    }
+    root.addEventListener('input', refresh);
+    return refresh;
+  }
+
+  function calculator(root, panel) {
+    const product = panel.operation === 'product';
+    const refresh = sliders(root, panel.items, values => {
+      const value = values.reduce((total, item) => product ? total * item : total + item, product ? 1 : 0);
+      total.value = [format.format(value), panel.unit].filter(Boolean).join(' ');
     });
     const summary = add(root, 'div', '', {class: 'total'});
-    add(summary, 'span', panel.result, {id: 'calculation-label'});
-    const total = add(summary, 'output', '', {'aria-labelledby': 'calculation-label'});
-    const product = panel.operation === 'product';
-    function calculate() {
-      let value = product ? 1 : 0;
-      for (const [input, readout] of inputs) {
-        const quantity = input.valueAsNumber;
-        readout.textContent = format.format(quantity);
-        input.setAttribute('aria-valuetext', readout.textContent);
-        value = product ? value * quantity : value + quantity;
+    const label = add(summary, 'span', panel.result, {id: `${root.id}-result`});
+    const total = add(summary, 'output', '', {'aria-labelledby': label.id});
+    refresh();
+  }
+
+  function wave(root) {
+    const formula = add(root, 'output', '', {'aria-label': 'Wave equation'});
+    const canvas = add(root, 'canvas', '', {'aria-hidden': 'true'});
+    let values;
+    const refresh = sliders(root, [
+      ['Amplitude', 1, .25, 3, .25],
+      ['Frequency', 1, .25, 3, .25],
+      ['Phase shift (rad)', 0, -3, 3, .25],
+    ], updated => { values = updated; draw(); });
+    function draw() {
+      const [amplitude, frequency, phase] = values;
+      formula.value = `y = ${amplitude} sin(${frequency}x ${phase < 0 ? '−' : '+'} ${Math.abs(phase)})`;
+      const layout = plot(canvas);
+      if (!layout) return;
+      const {ctx, width, height, theme} = layout;
+      const w = width - 36, h = height - 32;
+      const points = Array.from({length: 241}, (_, i) => {
+        const x = i / 240;
+        const y = amplitude * Math.sin(frequency * (x * 4 * Math.PI - 2 * Math.PI) + phase);
+        return [18 + w * x, height / 2 - y * h / 6.5];
+      });
+      for (let i = 0; i <= 8; i++) {
+        const x = 18 + w * i / 8, y = 16 + h * i / 8;
+        const ink = i === 4 ? theme.muted : theme.grid;
+        segment(ctx, [[x, 16], [x, height - 16]], ink);
+        segment(ctx, [[18, y], [width - 18, y]], ink);
       }
-      total.value = [format.format(value), panel.unit].filter(Boolean).join(' ');
+      ctx.fillText('x', width - 15, height / 2 - 6);
+      ctx.fillText('y', width / 2 + 6, 15);
+      segment(ctx, points, colors[0], 2.5);
     }
-    root.addEventListener('input', calculate);
-    calculate();
+    refresh();
+    new ResizeObserver(draw).observe(canvas);
   }
 
   function checklist(root, panel) {
-    const controls = add(root, 'div', '', {class: 'controls'});
-    const progress = add(controls, 'progress', '', {max: panel.items.length, 'aria-label': 'Checklist progress'});
-    const count = add(controls, 'span', '', {role: 'status'});
+    const progress = add(root, 'progress', '', {max: panel.items.length, 'aria-label': 'Checklist progress'});
     const list = add(root, 'ul', '', {class: 'checks data'});
     const boxes = panel.items.map(item => {
       const label = add(add(list, 'li'), 'label');
@@ -191,6 +401,17 @@
       add(label, 'span', item);
       return input;
     });
+    const footer = add(root, 'div', '', {class: 'footer'});
+    const count = add(footer, 'span', '', {role: 'status'});
+    const actions = add(footer, 'div', '', {class: 'controls'});
+    const reset = add(actions, 'button', 'Reset', {type: 'button'});
+    const complete = add(actions, 'button', 'Complete all', {type: 'button', class: 'primary'});
+    function setAll(checked) {
+      boxes.forEach(box => { box.checked = checked; });
+      update();
+    }
+    reset.addEventListener('click', () => setAll(false));
+    complete.addEventListener('click', () => setAll(true));
     function update() {
       progress.value = boxes.filter(box => box.checked).length;
       count.textContent = `${progress.value} of ${boxes.length} complete`;
@@ -208,7 +429,7 @@
     const controls = add(root, 'div', '', {class: 'controls'});
     const previous = add(controls, 'button', 'Previous', {type: 'button'});
     const flip = add(controls, 'button', 'Show answer', {type: 'button'});
-    const next = add(controls, 'button', 'Next', {type: 'button'});
+    const next = add(controls, 'button', 'Next', {type: 'button', class: 'primary'});
     const count = add(controls, 'span', '', {class: 'muted', role: 'status'});
     function draw() {
       side.textContent = flipped ? 'Answer' : 'Question';
@@ -224,15 +445,105 @@
     draw();
   }
 
-  const renderers = {chart, comparison, calculator, checklist, flashcards};
+  function form(root, panel) {
+    const fields = add(root, 'div', '', {class: 'fields'});
+    const values = panel.fields.map((field, index) => {
+      const {kind, label, value} = field;
+      const id = `${root.id}-field-${index}`;
+      if (kind === 'radio' || kind === 'segmented') {
+        const group = add(fields, 'fieldset');
+        add(group, 'legend', label);
+        const options = add(group, 'div', '', {class: kind === 'segmented' ? 'options segments' : 'options'});
+        field.options.forEach(option => {
+          const row = add(options, 'label');
+          const input = add(row, 'input', '', {type: 'radio', name: id, value: option});
+          input.checked = option === value;
+          add(row, 'span', option);
+        });
+        return () => group.querySelector('input:checked')?.value;
+      }
+      if (kind === 'checkbox') {
+        const row = add(fields, 'label');
+        const input = add(row, 'input', '', {type: 'checkbox'});
+        input.checked = value;
+        add(row, 'span', ` ${label}`);
+        return () => input.checked ? 'Enabled' : 'Disabled';
+      }
+      const row = add(fields, 'div', '', {class: kind === 'textarea' ? 'field wide' : 'field'});
+      add(row, 'label', label, {for: id});
+      const tag = kind === 'textarea' ? 'textarea' : kind === 'select' ? 'select' : 'input';
+      const input = add(row, tag, '', {id});
+      if (tag === 'input') input.type = kind;
+      if (kind === 'select') field.options.forEach(option => add(input, 'option', option, {value: option}));
+      if (kind === 'range') Object.assign(input, {min: field.min, max: field.max, step: field.step});
+      if (kind === 'password') { input.autocomplete = 'off'; return () => null; }
+      input.value = value;
+      return () => input.value;
+    });
+    const preview = add(root, 'div', '', {class: 'form-preview', 'aria-label': 'Current values'});
+    function draw() {
+      preview.textContent = values.map((read, index) => {
+        const value = read();
+        return value ? `${panel.fields[index].label}  ·  ${value}` : '';
+      }).filter(Boolean).join('\n');
+      preview.hidden = !preview.textContent;
+    }
+    fields.addEventListener('input', draw);
+    draw();
+  }
+
+  function quiz(root, panel) {
+    const list = add(root, 'div', '', {class: 'quiz'});
+    const questions = panel.items.map(([question, answers], index) => {
+      const group = add(list, 'fieldset');
+      add(group, 'legend', question);
+      const options = add(group, 'div', '', {class: 'options'});
+      return answers.map((answer, option) => {
+        const label = add(options, 'label');
+        const input = add(label, 'input', '', {type: 'radio', name: `${root.id}-question-${index}`, value: option});
+        add(label, 'span', answer);
+        return input;
+      });
+    });
+    const footer = add(root, 'div', '', {class: 'footer'});
+    const score = add(footer, 'span', '', {role: 'status'});
+    const reset = add(footer, 'button', 'Try again', {type: 'button'});
+    function draw() {
+      let correct = 0;
+      questions.forEach((options, index) => {
+        for (const input of options) {
+          if (!input.checked) { delete input.parentElement.dataset.correct; continue; }
+          const match = Number(input.value) === panel.items[index][2];
+          input.parentElement.dataset.correct = match;
+          if (match) correct++;
+        }
+      });
+      score.textContent = `Score: ${correct} / ${questions.length}`;
+    }
+    list.addEventListener('change', draw);
+    reset.addEventListener('click', () => { questions.flat().forEach(input => { input.checked = false; }); draw(); });
+    draw();
+  }
+
+  const renderers = {chart, comparison, calculator, checklist, flashcards, wave, form, quiz};
+  const board = document.querySelector('main');
+  const tabbed = data.layout !== 'stack' && data.panels.length > 1;
+  board.className = tabbed ? 'tabbed' : 'stack';
+  tabs.hidden = !tabbed;
   const group = data.panels.map((panel, index) => {
     const id = `panel-${index}`;
-    const tab = add(tabs, 'button', labels[panel.type], {
+    const tab = tabbed ? add(tabs, 'button', panel.type === 'chart' ? chartLabels[panel.variant] : labels[panel.type], {
       type: 'button', role: 'tab', id: `tab-${index}`, 'aria-controls': id,
-    });
-    const section = add(panels, 'section', '', {id, role: 'tabpanel', 'aria-labelledby': tab.id});
+    }) : null;
+    const section = add(panels, 'section', '', {id, class: 'panel'});
+    if (tab) {
+      section.setAttribute('role', 'tabpanel');
+      section.setAttribute('aria-labelledby', tab.id);
+    }
     add(section, 'h2', panel.title);
+    if (panel.description) add(section, 'p', panel.description, {class: 'panel-description'});
     renderers[panel.type](section, panel);
+    if (!tab) return {section};
     tab.addEventListener('click', () => select(index));
     tab.addEventListener('keydown', event => {
       let target;
@@ -255,16 +566,10 @@
       section.hidden = index !== active;
     });
   }
-  if (group.length === 1) {
-    tabs.hidden = true;
-    group[0].section.removeAttribute('role');
-    group[0].section.removeAttribute('aria-labelledby');
-  }
-  select(0);
+  if (tabbed) select(0);
 
   // The parent cannot measure a sandboxed frame directly. Report the content
   // height on each tab change and when narrow layouts reflow.
-  const board = document.querySelector('main');
   new ResizeObserver(() => {
     parent.postMessage({type: 'iframe:height', height: Math.ceil(board.getBoundingClientRect().height)}, '*');
   }).observe(board);
