@@ -8,4 +8,4 @@ The live vault is `O:\Vault` on a dedicated NTFS VHDX. The **Mount Obsidian Vaul
 
 Open WebUI has an **Interactive Panels** tool attached to the two local models. It displays bar, line, donut, and scatter charts, filterable tables, slider calculators, wave graphs, forms, quizzes, progress checklists, and flashcards. The model can arrange them in tabs or stack them in reading order. Controls keep their state while the embed is open. The model can also use Mermaid for diagrams, Artifacts for custom interactive HTML, and KaTeX for chat math.
 
-Publish changes to the tool and model guidance with `.\Publish-OpenWebUIPanels.ps1`. For a deployment readback, run `Get-Content -Raw .\open-webui-rendering.py | docker exec -i open-webui python - --check`.
+Publish changes to the tool and model guidance with `.\Publish-OpenWebUIPanels.ps1`. For a deployment readback, run `Get-Content -Raw .\OpenWebUIRendering.py | docker exec -i open-webui python - --check`.

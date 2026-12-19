@@ -1,3 +1,27 @@
+<#
+.SYNOPSIS
+Compress vault files near the storage limit.
+.DESCRIPTION
+Validate the configured vault and skip reparse points during NTFS compression.
+.PARAMETER Force
+Compress even below the threshold. Off by default.
+.EXAMPLE
+.\Compact-ObsidianVault.ps1
+.NOTES
+Name: Compact-ObsidianVault.ps1
+Component: Obsidian
+Maintainer: HomeLab
+Execution: Scheduled
+Trigger: \HomeLab\Applications\Obsidian\CompactVault
+Dependencies: Windows Storage and compact.exe
+Permissions: Vault owner with write access
+Inputs: OBSIDIAN_VAULT and volume capacity
+Outputs: Compressed vault files
+Logging: PowerShell errors
+ExitCodes: Unhandled errors fail the invocation
+SideEffects: Changes NTFS compression
+Recovery: Use compact /U on affected files to reverse compression
+#>
 param([switch] $Force)
 
 $ErrorActionPreference = 'Stop'

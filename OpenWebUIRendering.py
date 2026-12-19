@@ -1,3 +1,20 @@
+"""Summary: Configure rendering and model guidance.
+Description: Check or update the local SQLite deployment.
+Name: OpenWebUIRendering.py
+Component: OpenWebUI
+Maintainer: HomeLab
+Execution: Application
+Trigger: Container invocation
+Dependencies: Python and Open WebUI
+Permissions: Container database access
+Inputs: User settings, model metadata and optional panel source
+Outputs: Validation results or updated settings
+Logging: Console
+ExitCodes: 0 on success, errors exit nonzero
+SideEffects: Writes settings unless checking
+Recovery: Restore the previous database backup
+Parameters: --check validates, --publish-panels publishes injected content. Default updates preferences.
+Example: python OpenWebUIRendering.py --check"""
 """Apply rendering preferences to the local Open WebUI SQLite deployment."""
 
 import argparse

@@ -2,6 +2,24 @@
 title: Interactive Panels
 description: In-chat charts, tables, calculators, forms, quizzes, and study tools.
 version: 2.0.0
+
+Summary: Render interactive panels.
+Behavior: Validate panel payloads and render the supplied HTML.
+Name: OpenWebUIPanels.py
+Component: OpenWebUI
+Maintainer: HomeLab
+Execution: Application
+Trigger: Open WebUI tool call
+Dependencies: Python, FastAPI and Open WebUI
+Permissions: Tool execution identity
+Inputs: Panel definitions and values
+Outputs: HTML response
+Logging: Open WebUI runtime
+ExitCodes: Returns a response or raises an exception
+SideEffects: Renders interactive content
+Recovery: Republish the previous tool release
+Parameters: Panel data supplied by the tool caller
+Example: Publish with Publish-OpenWebUIPanels.ps1
 """
 
 import json

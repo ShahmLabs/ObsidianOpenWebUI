@@ -1,7 +1,29 @@
+<#
+.SYNOPSIS
+Publish interactive panels.
+.DESCRIPTION
+Pass tool source and HTML to the rendering script in the running container.
+.EXAMPLE
+.\Publish-OpenWebUIPanels.ps1
+.NOTES
+Name: Publish-OpenWebUIPanels.ps1
+Component: OpenWebUI
+Maintainer: HomeLab
+Execution: Manual
+Trigger: Developer
+Dependencies: Docker and open-webui
+Permissions: Docker access
+Inputs: OpenWebUIPanels.py, OpenWebUIPanels.html and OpenWebUIRendering.py
+Outputs: Updated panel tool and model settings
+Logging: Console
+ExitCodes: Returns Docker failure status
+SideEffects: Writes the application database
+Recovery: Restore the prior database backup
+#>
 $ErrorActionPreference = 'Stop'
-$source = Get-Content -Raw (Join-Path $PSScriptRoot 'open-webui-panels.py')
-$template = Get-Content -Raw (Join-Path $PSScriptRoot 'open-webui-panels.html')
-$publisher = Get-Content -Raw (Join-Path $PSScriptRoot 'open-webui-rendering.py')
+$source = Get-Content -Raw (Join-Path $PSScriptRoot 'OpenWebUIPanels.py')
+$template = Get-Content -Raw (Join-Path $PSScriptRoot 'OpenWebUIPanels.html')
+$publisher = Get-Content -Raw (Join-Path $PSScriptRoot 'OpenWebUIRendering.py')
 
 @(
     'PANEL_SOURCE = ' + (ConvertTo-Json -InputObject $source -Compress)

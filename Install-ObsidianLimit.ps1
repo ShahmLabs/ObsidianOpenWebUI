@@ -1,3 +1,25 @@
+<#
+.SYNOPSIS
+Provision the capped vault volume.
+.DESCRIPTION
+Create and attach the dynamic VHDX and register startup mounting.
+.EXAMPLE
+.\Install-ObsidianLimit.ps1
+.NOTES
+Name: Install-ObsidianLimit.ps1
+Component: Obsidian
+Maintainer: HomeLab
+Execution: Manual
+Trigger: Developer
+Dependencies: Hyper-V, DiskPart, ScheduledTasks and NTFS
+Permissions: Elevated vault owner
+Inputs: D:\AI\Obsidian and free drive letter O
+Outputs: Vault VHDX, O:\Vault and mount task
+Logging: Console
+ExitCodes: Errors throw
+SideEffects: Creates a disk and changes OBSIDIAN_VAULT
+Recovery: Keep the original vault and restore the previous user variable if provisioning fails
+#>
 #Requires -RunAsAdministrator
 $ErrorActionPreference = 'Stop'
 $source = 'D:\AI\Obsidian'
@@ -16,7 +38,7 @@ if (Get-Process -Name Obsidian -ErrorAction SilentlyContinue) {
 if (Get-PSDrive -Name O -ErrorAction SilentlyContinue) {
     throw 'Drive O: is already in use.'
 }
-if ((Test-Path -LiteralPath $base) -or (Get-ScheduledTask -TaskName 'Mount Obsidian Vault' -ErrorAction SilentlyContinue)) {
+if ((Test-Path -LiteralPath $base) -or (Get-ScheduledTask -TaskPath '\HomeLab\Applications\Obsidian\' -TaskName 'MountVault' -ErrorAction SilentlyContinue)) {
     throw 'An existing storage setup needs to be inspected before retrying.'
 }
 if (-not (Test-Path -LiteralPath (Join-Path $source '.obsidian') -PathType Container)) {
@@ -51,7 +73,7 @@ if ($LASTEXITCODE) { throw 'Could not enable NTFS compression.' }
 if ($LASTEXITCODE -ge 8) { throw 'Vault copy failed. The source is still available.' }
 
 $action = New-ScheduledTaskAction -Execute 'C:\Windows\System32\diskpart.exe' -Argument "/s `"$mount`""
-Register-ScheduledTask -TaskName 'Mount Obsidian Vault' -Action $action -Trigger (New-ScheduledTaskTrigger -AtStartup) `
+Register-ScheduledTask -TaskPath '\HomeLab\Applications\Obsidian\' -TaskName 'MountVault' -Description 'Obsidian | Mount vault VHDX with DiskPart at startup as SYSTEM | Task Scheduler history | Retry after checking the image and drive letter' -Action $action -Trigger (New-ScheduledTaskTrigger -AtStartup) `
     -User SYSTEM -RunLevel Highest | Out-Null
 [Environment]::SetEnvironmentVariable('OBSIDIAN_VAULT', $target, 'User')
 Write-Output "Vault at $target on $($volume.Size) byte NTFS volume. Original retained at $source."
