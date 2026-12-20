@@ -1,6 +1,6 @@
 ' Summary: Launch vault compression.
 ' Description: Run the adjacent PowerShell script hidden and wait for completion.
-' Name: Run-ObsidianCompaction.vbs
+' Name: RunObsidianCompaction.vbs
 ' Component: Obsidian
 ' Maintainer: HomeLab
 ' Execution: Scheduled
@@ -14,7 +14,7 @@
 ' SideEffects: May compress vault files
 ' Recovery: Run the child script interactively to diagnose failures
 ' Parameters: None
-' Example: wscript Run-ObsidianCompaction.vbs
+' Example: wscript RunObsidianCompaction.vbs
 Option Explicit
 
 Dim shell, files, script, command
