@@ -4,9 +4,9 @@ Provision the capped vault volume.
 .DESCRIPTION
 Create and attach the dynamic VHDX and register startup mounting.
 .EXAMPLE
-.\Install-ObsidianLimit.ps1
+.\InstallObsidianLimit.ps1
 .NOTES
-Name: Install-ObsidianLimit.ps1
+Name: InstallObsidianLimit.ps1
 Component: Obsidian
 Maintainer: HomeLab
 Execution: Manual
