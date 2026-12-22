@@ -13,7 +13,7 @@ Component: Obsidian
 Maintainer: HomeLab
 Execution: Scheduled
 Trigger: \HomeLab\Applications\Obsidian\CompactVault
-Dependencies: Windows Storage and compact.exe
+Dependencies: Windows PowerShell, .NET DriveInfo and compact.exe
 Permissions: Vault owner with write access
 Inputs: OBSIDIAN_VAULT and volume capacity
 Outputs: Compressed vault files
@@ -34,11 +34,12 @@ if ($root.Attributes -band [IO.FileAttributes]::ReparsePoint) {
     throw 'The vault root is a reparse point.'
 }
 if ($vault -eq 'O:\Vault') {
-    $volume = Get-Volume -DriveLetter O
-    if ($volume.FileSystemLabel -ne 'ObsidianVault' -or $volume.Size -gt 25000000000) {
+    $volume = [IO.DriveInfo]::new('O:\')
+    if (-not $volume.IsReady -or $volume.DriveType -ne 'Fixed' -or $volume.DriveFormat -ne 'NTFS' -or
+        $volume.VolumeLabel -ne 'ObsidianVault' -or $volume.TotalSize -gt 25000000000) {
         throw 'O: is not the capped Obsidian volume.'
     }
-    $nearLimit = $volume.SizeRemaining -le 1000000000
+    $nearLimit = $volume.TotalFreeSpace -le 1000000000
 } else {
     $bytes = (Get-ChildItem -LiteralPath $vault -Recurse -Force -File -Attributes !ReparsePoint |
         Measure-Object Length -Sum).Sum
