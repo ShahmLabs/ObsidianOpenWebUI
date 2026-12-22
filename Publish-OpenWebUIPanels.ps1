@@ -4,11 +4,12 @@ Publish interactive panels.
 .DESCRIPTION
 Pass tool source and HTML to the rendering script in the running container.
 .EXAMPLE
-.\PublishOpenWebUIPanels.ps1
+.\Publish-OpenWebUIPanels.ps1
 .NOTES
-Name: PublishOpenWebUIPanels.ps1
+Name: Publish-OpenWebUIPanels.ps1
 Component: OpenWebUI
 Maintainer: HomeLab
+Parameters: None
 Execution: Manual
 Trigger: Developer
 Dependencies: Docker and open-webui

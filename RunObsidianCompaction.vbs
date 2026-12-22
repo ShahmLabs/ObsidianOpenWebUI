@@ -7,7 +7,7 @@
 ' Trigger: \HomeLab\Applications\Obsidian\CompactVault
 ' Dependencies: WScript and Windows PowerShell
 ' Permissions: Vault owner
-' Inputs: CompactObsidianVault.ps1
+' Inputs: Compress-ObsidianVault.ps1
 ' Outputs: Child exit status
 ' Logging: Task Scheduler history
 ' ExitCodes: Forwards PowerShell status
@@ -20,7 +20,7 @@ Option Explicit
 Dim shell, files, script, command
 Set shell = CreateObject("WScript.Shell")
 Set files = CreateObject("Scripting.FileSystemObject")
-script = files.BuildPath(files.GetParentFolderName(WScript.ScriptFullName), "CompactObsidianVault.ps1")
+script = files.BuildPath(files.GetParentFolderName(WScript.ScriptFullName), "Compress-ObsidianVault.ps1")
 command = """" & shell.ExpandEnvironmentStrings("%SystemRoot%") & "\System32\WindowsPowerShell\v1.0\powershell.exe" & _
     """ -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File """ & script & """"
 WScript.Quit shell.Run(command, 0, True)

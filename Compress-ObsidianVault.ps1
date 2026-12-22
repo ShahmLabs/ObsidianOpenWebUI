@@ -6,9 +6,9 @@ Validate the configured vault and skip reparse points during NTFS compression.
 .PARAMETER Force
 Compress even below the threshold. Off by default.
 .EXAMPLE
-.\CompactObsidianVault.ps1
+.\Compress-ObsidianVault.ps1
 .NOTES
-Name: CompactObsidianVault.ps1
+Name: Compress-ObsidianVault.ps1
 Component: Obsidian
 Maintainer: HomeLab
 Execution: Scheduled

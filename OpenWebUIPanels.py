@@ -19,7 +19,7 @@ ExitCodes: Returns a response or raises an exception
 SideEffects: Renders interactive content
 Recovery: Republish the previous tool release
 Parameters: Panel data supplied by the tool caller
-Example: Publish with PublishOpenWebUIPanels.ps1
+Example: Publish with Publish-OpenWebUIPanels.ps1
 """
 
 import json
