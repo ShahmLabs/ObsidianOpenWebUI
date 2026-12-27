@@ -1,0 +1,17 @@
+.env
+*.env
+*.dpapi
+*.key
+*.jks
+*.keystore
+*.pfx
+*.pem
+*.sqlite*
+*.log
+__pycache__/
+local.properties
+.gradle/
+build/
+bin/
+obj/
+target/
