@@ -22,6 +22,7 @@ SideEffects: Writes the application database
 Recovery: Restore the prior database backup
 #>
 $ErrorActionPreference = 'Stop'
+$container = $env:OPENWEBUI_CONTAINER ?? 'open-webui'
 $source = Get-Content -Raw (Join-Path $PSScriptRoot 'OpenWebUIPanels.py')
 $template = Get-Content -Raw (Join-Path $PSScriptRoot 'OpenWebUIPanels.html')
 $publisher = Get-Content -Raw (Join-Path $PSScriptRoot 'OpenWebUIRendering.py')
@@ -30,5 +31,5 @@ $publisher = Get-Content -Raw (Join-Path $PSScriptRoot 'OpenWebUIRendering.py')
     'PANEL_SOURCE = ' + (ConvertTo-Json -InputObject $source -Compress)
     'PANEL_HTML = ' + (ConvertTo-Json -InputObject $template -Compress)
     $publisher
-) -join "`n" | docker exec -i open-webui python - --publish-panels
+) -join "`n" | docker exec -i $container python - --publish-panels
 if ($LASTEXITCODE) { exit $LASTEXITCODE }

@@ -11,3 +11,5 @@ Open WebUI has an **Interactive Panels** tool attached to the two local models. 
 From [panels](panels), publish changes to the tool and model guidance with `.\Publish-OpenWebUIPanels.ps1`. For a deployment readback, run `Get-Content -Raw .\OpenWebUIRendering.py | docker exec -i open-webui python - --check`.
 
 [Vault compaction](compaction) contains the Windows task installer, launcher and compression worker. Keep those files together.
+
+Set OPENWEBUI_CONTAINER in PowerShell to select the Docker container for panel publishing. It defaults to open-webui. The vault scripts use the Windows user variable OBSIDIAN_VAULT and enforce the approved vault locations.
